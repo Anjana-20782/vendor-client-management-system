@@ -2,44 +2,139 @@
 
 @import "tailwindcss";
 
+:root {
+  /* Dynamic Slate mapping (Light: Neutral/Gray; Dark: Deep slate) */
+  --slate-50: #F8FAFC;   /* Soft, uniform off-white background */
+  --slate-100: #F3F4F6;
+  --slate-200: #E5E7EB;  /* Subtle borders */
+  --slate-300: #CBD5E1;  /* Input borders */
+  --slate-450: #6B7280;  /* Secondary text */
+  --slate-500: #6B7280;
+  --slate-600: #4B5563;
+  --slate-700: #374151;
+  --slate-800: #1F2937;
+  --slate-900: #111827;  /* Charcoal gray header/primary text */
+  --slate-950: #030712;
+
+  /* Dynamic Indigo mapping (Light: Purple/Blue; Dark: Indigo) */
+  --indigo-50: #EFF6FF;   
+  --indigo-100: #DBEAFE;  
+  --indigo-200: #BFDBFE;
+  --indigo-500: #3B82F6;  
+  --indigo-600: #4F46E5;  /* Vibrant Purple/Blue button */
+  --indigo-700: #4338CA;  /* Vibrant Purple/Blue hover */
+
+  /* Dynamic Violet mapping (Light: Sky Blue/Selection; Dark: Violet) */
+  --violet-50: #F0F9FF;
+  --violet-100: #E0F2FE;  
+  --violet-600: #0284C7;  
+  --violet-800: #0369A1;
+  --violet-900: #075985;
+
+  /* Dynamic Emerald mapping (Success) */
+  --emerald-50: #F0FDF4;
+  --emerald-100: #DCFCE7;
+  --emerald-500: #22C55E;
+  --emerald-600: #16A34A;
+  --emerald-700: #15803D;
+  --emerald-800: #166534;
+
+  /* Dynamic Amber mapping (Warning) */
+  --amber-50: #FFFBEB;
+  --amber-100: #FEF3C7;
+  --amber-500: #F59E0B;
+  --amber-600: #D97706;
+  --amber-700: #B45309;
+  --amber-800: #92400E;
+}
+
+.dark {
+  /* Restore original MERN dark variables (unchanged) */
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-450: #94a3b8;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-900: #0f172a;
+  --slate-950: #020617;
+
+  --indigo-50: #eef2ff;
+  --indigo-100: #e0e7ff;
+  --indigo-200: #c7d2fe;
+  --indigo-500: #6366f1;
+  --indigo-600: #4f46e5;
+  --indigo-700: #3730a3;
+
+  --violet-50: #f5f3ff;
+  --violet-100: #ede9fe;
+  --violet-600: #7c3aed;
+  --violet-800: #5b21b6;
+  --violet-900: #4c1d95;
+
+  --emerald-50: rgba(16, 185, 129, 0.1);
+  --emerald-100: rgba(16, 185, 129, 0.15);
+  --emerald-500: #10b981;
+  --emerald-600: #059669;
+  --emerald-700: #047857;
+  --emerald-800: #065f46;
+
+  --amber-50: rgba(245, 158, 11, 0.1);
+  --amber-100: rgba(245, 158, 11, 0.15);
+  --amber-500: #f59e0b;
+  --amber-600: #d97706;
+  --amber-700: #b45309;
+  --amber-800: #92400e;
+}
+
 @theme {
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
-  --color-primary-50: #eef2ff;
-  --color-primary-100: #e0e7ff;
-  --color-primary-200: #c7d2fe;
-  --color-primary-300: #a5b4fc;
-  --color-primary-400: #818cf8;
-  --color-primary-500: #6366f1;
-  --color-primary-600: #4f46e5;
-  --color-primary-700: #4338ca;
-  --color-primary-800: #3730a3;
-  --color-primary-900: #312e81;
-  --color-primary-950: #1e1b4b;
+  /* Bind tailwind v4 utility colors to dynamic variables */
+  --color-indigo-50: var(--indigo-50);
+  --color-indigo-100: var(--indigo-100);
+  --color-indigo-200: var(--indigo-200);
+  --color-indigo-500: var(--indigo-500);
+  --color-indigo-600: var(--indigo-600);
+  --color-indigo-700: var(--indigo-700);
 
-  --color-accent-50: #f5f3ff;
-  --color-accent-100: #ede9fe;
-  --color-accent-200: #ddd6fe;
-  --color-accent-300: #c084fc;
-  --color-accent-400: #a855f7;
-  --color-accent-500: #8b5cf6;
-  --color-accent-600: #7c3aed;
-  --color-accent-700: #6d28d9;
-  --color-accent-800: #5b21b6;
-  --color-accent-900: #4c1d95;
+  --color-violet-50: var(--violet-50);
+  --color-violet-100: var(--violet-100);
+  --color-violet-600: var(--violet-600);
+  --color-violet-800: var(--violet-800);
+  --color-violet-900: var(--violet-900);
 
-  --color-dark-50: #f8fafc;
-  --color-dark-100: #f1f5f9;
-  --color-dark-200: #e2e8f0;
-  --color-dark-300: #cbd5e1;
-  --color-dark-400: #94a3b8;
-  --color-dark-500: #64748b;
-  --color-dark-600: #475569;
-  --color-dark-700: #334155;
-  --color-dark-800: #1e293b;
-  --color-dark-900: #0f172a;
-  --color-dark-950: #020617;
+  --color-emerald-50: var(--emerald-50);
+  --color-emerald-100: var(--emerald-100);
+  --color-emerald-500: var(--emerald-500);
+  --color-emerald-600: var(--emerald-600);
+  --color-emerald-700: var(--emerald-700);
+  --color-emerald-800: var(--emerald-800);
+
+  --color-amber-50: var(--amber-50);
+  --color-amber-100: var(--amber-100);
+  --color-amber-500: var(--amber-500);
+  --color-amber-600: var(--amber-600);
+  --color-amber-700: var(--amber-700);
+  --color-amber-800: var(--amber-800);
+
+  --color-slate-50: var(--slate-50);
+  --color-slate-100: var(--slate-100);
+  --color-slate-200: var(--slate-200);
+  --color-slate-300: var(--slate-300);
+  --color-slate-400: var(--slate-400);
+  --color-slate-450: var(--slate-450);
+  --color-slate-500: var(--slate-500);
+  --color-slate-600: var(--slate-600);
+  --color-slate-700: var(--slate-700);
+  --color-slate-800: var(--slate-800);
+  --color-slate-900: var(--slate-900);
+  --color-slate-950: var(--slate-950);
 }
 
 /* Custom Scrollbar */
@@ -65,37 +160,6 @@
   background: #94a3b8;
 }
 
-/* Modern Glassmorphism Utilities */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-.dark .glass-panel {
-  background: rgba(15, 23, 42, 0.6);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.glass-card {
-  background: rgba(255, 255, 255, 0.4);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.04);
-}
-
-.dark .glass-card {
-  background: rgba(30, 41, 59, 0.4);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.03);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
-}
-
 /* Page Transitions */
 .fade-in {
   animation: fadeIn 0.3s ease-out forwards;
@@ -114,25 +178,280 @@
 
 body {
   font-family: var(--font-sans);
-  background-color: #f8fafc;
-  color: #0f172a;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  background-color: #F8FAFC !important; /* Soft, uniform off-white background */
+  color: var(--color-slate-900);
+  transition: background-color 0.2s ease, color 0.2s ease;
   overflow-x: hidden;
 }
 
 .dark body {
   background-color: #020617;
-  color: #f8fafc;
+  color: var(--color-slate-50);
 }
 
-/* Grid backgrounds for visual excellence */
+/* Redesigned grid overlay for premium dashboard look */
 .grid-bg {
   background-size: 40px 40px;
-  background-image: linear-gradient(to right, rgba(99, 102, 241, 0.05) 1px, transparent 1px),
-                    linear-gradient(to bottom, rgba(99, 102, 241, 0.05) 1px, transparent 1px);
+  background-image: linear-gradient(to right, rgba(37, 99, 235, 0.01) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(37, 99, 235, 0.01) 1px, transparent 1px);
 }
 
 .dark .grid-bg {
   background-image: linear-gradient(to right, rgba(99, 102, 241, 0.03) 1px, transparent 1px),
                     linear-gradient(to bottom, rgba(99, 102, 241, 0.03) 1px, transparent 1px);
+}
+
+/* ==========================================
+   PREMIUM LIGHT MODE REDESIGN (html:not(.dark))
+   ========================================== */
+
+html:not(.dark) {
+  /* Force global wrapper background to match picture model background */
+  .bg-slate-50, 
+  .min-h-screen, 
+  body {
+    background-color: #F8FAFC !important;
+  }
+
+  /* 1. Global Typography Hierarchy */
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: #111827 !important; /* Deep charcoal gray */
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+  }
+
+  p {
+    color: #6B7280 !important;
+    font-weight: 450;
+  }
+
+  /* 2. Pure White Sidebar Overhaul */
+  aside {
+    background-color: #FFFFFF !important;
+    border-right: 1px solid #E5E7EB !important;
+    box-shadow: 1px 0 2px 0 rgba(0, 0, 0, 0.01) !important;
+  }
+
+  aside nav a {
+    color: #4B5563 !important;
+    font-weight: 500 !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+
+  /* Active sidebar item matches the picture model: solid capsule with white text & icon */
+  aside nav a.bg-indigo-600 {
+    background-color: #4F46E5 !important;
+    background-image: none !important;
+    color: #FFFFFF !important;
+    border: 1px solid transparent !important;
+    box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2), 0 2px 4px -1px rgba(79, 70, 229, 0.1) !important;
+  }
+
+  aside nav a.bg-indigo-600 svg {
+    color: #FFFFFF !important;
+  }
+
+  aside nav a:not(.bg-indigo-600):hover {
+    background-color: #F9FAFB !important;
+    color: #111827 !important;
+  }
+
+  /* 3. Pure White Navbar Overhaul */
+  header {
+    background-color: #FFFFFF !important;
+    border-bottom: 1px solid #E5E7EB !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.01) !important;
+  }
+
+  /* 4. Pure White Cards & Panels with Subtle Shadows and Borders */
+  .glass-panel {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E5E7EB !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02) !important;
+    border-radius: 1rem !important; /* rounded-2xl */
+  }
+
+  .glass-card {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E5E7EB !important;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03), 0 1px 2px -1px rgba(0, 0, 0, 0.03) !important;
+    border-radius: 1.25rem !important; /* rounded-3xl */
+    transition: all 0.2s ease !important;
+  }
+
+  .glass-card:hover {
+    box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.04), 0 2px 6px -2px rgba(0, 0, 0, 0.03) !important;
+    transform: translateY(-0.5px);
+  }
+
+  /* Stats numbers widget styling */
+  .glass-card h3 {
+    font-size: 2.5rem !important;
+    color: #111827 !important;
+    font-weight: 800 !important;
+  }
+
+  /* Action links under cards */
+  .glass-card .text-indigo-600 {
+    color: #4F46E5 !important;
+    font-weight: 600 !important;
+  }
+
+  /* 5. Input & Form Redesign: Soft Gray inputs with extremely subtle borders */
+  input, select, textarea {
+    background-color: #F9FAFB !important; /* Light gray background */
+    border: 1px solid #E5E7EB !important; /* Extremely subtle gray border */
+    color: #111827 !important;
+    box-shadow: none !important;
+    border-radius: 0.75rem !important; /* rounded-xl matching the picture */
+    transition: all 0.15s ease !important;
+    padding-top: 0.75rem !important;
+    padding-bottom: 0.75rem !important;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    background-color: #FFFFFF !important;
+    border-color: #4F46E5 !important;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15) !important;
+    outline: none !important;
+  }
+
+  label {
+    color: #4B5563 !important;
+    font-weight: 600 !important;
+    font-size: 0.75rem !important;
+  }
+
+  /* 6. Buttons Overhaul: Solid purple/blue with rounded-xl corners */
+  .bg-indigo-600 {
+    background-color: #4F46E5 !important;
+    background-image: none !important;
+    border: 1px solid transparent !important;
+    box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.15), 0 2px 4px -1px rgba(79, 70, 229, 0.1) !important;
+    color: #FFFFFF !important;
+    border-radius: 0.75rem !important; /* rounded-xl */
+    font-weight: 600 !important;
+    transition: all 0.2s ease !important;
+  }
+
+  .bg-indigo-600:hover {
+    background-color: #4338CA !important;
+    box-shadow: 0 6px 12px -2px rgba(79, 70, 229, 0.2), 0 2px 6px -2px rgba(79, 70, 229, 0.1) !important;
+    transform: translateY(-0.5px);
+  }
+
+  /* Active toggles on settings */
+  button.border-indigo-500 {
+    border-color: #4F46E5 !important;
+    color: #4F46E5 !important;
+    background-color: #FFFFFF !important;
+  }
+
+  /* Inactive toggles on settings */
+  button.bg-slate-50\/50,
+  button.dark\:bg-slate-900\/40,
+  button.bg-slate-100 {
+    background-color: #F3F4F6 !important;
+    border-color: #E5E7EB !important;
+    color: #6B7280 !important;
+  }
+
+  /* Active notification toggles */
+  .bg-indigo-600.w-10 {
+    background-color: #4F46E5 !important;
+    background-image: none !important;
+  }
+
+  /* 7. Clerk/Tremor Style Tables */
+  table {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    width: 100% !important;
+  }
+
+  th {
+    background-color: #F9FAFB !important;
+    color: #4B5563 !important;
+    font-weight: 600 !important;
+    font-size: 0.75rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    border-bottom: 1px solid #E5E7EB !important;
+    padding: 0.875rem 1.5rem !important;
+  }
+
+  td {
+    padding: 1rem 1.5rem !important;
+    border-bottom: 1px solid #F3F4F6 !important;
+    color: #374151 !important;
+  }
+
+  tbody tr {
+    transition: background-color 0.15s ease !important;
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: #FCFDFE !important; 
+  }
+
+  tbody tr:hover {
+    background-color: #F3F4F6/60 !important; 
+  }
+
+  /* 8. Scoped Badge Designs */
+  .bg-violet-100 {
+    background-color: #EEF2FF !important;
+    border-color: #E0E7FF !important;
+    color: #4F46E5 !important;
+  }
+
+  .bg-emerald-50 {
+    background-color: #ECFDF5 !important;
+    border-color: #D1FAE5 !important;
+    color: #065F46 !important;
+  }
+
+  .bg-slate-100 {
+    background-color: #F3F4F6 !important;
+    border-color: #E5E7EB !important;
+    color: #374151 !important;
+  }
+
+  /* 9. Analytics Chart Styling */
+  .bg-slate-200 {
+    background-color: #F3F4F6 !important;
+  }
+
+  .bg-indigo-500 {
+    background-color: #4F46E5 !important;
+  }
+}
+
+/* ==========================================
+   DARK MODE COMPONENT FALLBACKS (html.dark)
+   ========================================== */
+
+.dark {
+  .glass-panel {
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: none;
+  }
+
+  .glass-card {
+    background: rgba(30, 41, 59, 0.4);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.03);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+  }
+
+  .bg-indigo-600 {
+    background-image: none;
+    background-color: var(--color-indigo-600);
+    border: 1px solid transparent;
+  }
 }
