@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { mockDb } from '../../api/mockData';
+import apiClient from '../../api/apiClient';
 import { useAuth } from '../../context/AuthContext';
 import { 
   FiBriefcase, FiPlus, FiSearch, FiEdit2, FiTrash2, 
-  FiX, FiCheck, FiChevronLeft, FiChevronRight, FiFilter 
+  FiX, FiChevronLeft, FiChevronRight, FiFilter 
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 
@@ -23,21 +23,44 @@ const VendorsPage = () => {
   const { user } = useAuth();
   const [vendors, setVendors] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all'); // all, active, inactive
+  const [statusFilter, setStatusFilter] = useState('all'); 
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingVendor, setEditingVendor] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   const itemsPerPage = 5;
 
-  // Load vendors based on user scope
-  const loadVendors = () => {
-    setVendors(mockDb.getVendors(user));
+  // Load vendors from backend Express API
+  const loadVendors = async () => {
+    setLoading(true);
+    try {
+      const response = await apiClient.get('/vendors', {
+        params: {
+          page: currentPage,
+          limit: itemsPerPage,
+          search: searchQuery,
+          status: statusFilter
+        }
+      });
+      if (response.data?.status === 'success') {
+        setVendors(response.data.data);
+        setTotalPages(response.data.pages);
+        setTotalCount(response.data.total);
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error(err.response?.data?.message || 'Failed to fetch vendor records');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     loadVendors();
-  }, [user]);
+  }, [currentPage, searchQuery, statusFilter, user]);
 
   // Form Setup
   const {
@@ -61,65 +84,66 @@ const VendorsPage = () => {
     setEditingVendor(vendor);
     setValue('name', vendor.name);
     setValue('email', vendor.email);
-    setValue('password', ''); // Clear password for editing
+    setValue('password', ''); 
     setIsModalOpen(true);
   };
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     try {
       if (editingVendor) {
-        mockDb.updateVendor(editingVendor.id, { name: data.name, email: data.email }, user);
-        toast.success('Vendor profile updated successfully');
+        const response = await apiClient.put(`/vendors/${editingVendor.id || editingVendor._id}`, {
+          name: data.name,
+          email: data.email
+        });
+        if (response.data?.status === 'success') {
+          toast.success('Vendor profile updated successfully');
+        }
       } else {
         if (!data.password) {
           toast.error('Password is required for new vendors');
           return;
         }
-        mockDb.createVendor({ name: data.name, email: data.email, status: 'active' }, user);
-        toast.success('New vendor company registered');
+        const response = await apiClient.post('/vendors', {
+          name: data.name,
+          email: data.email,
+          password: data.password
+        });
+        if (response.data?.status === 'success') {
+          toast.success('New vendor company registered');
+        }
       }
       loadVendors();
       setIsModalOpen(false);
     } catch (err) {
-      toast.error(err.message);
+      toast.error(err.response?.data?.message || 'Action failed');
     }
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm('WARNING: Deleting this vendor will automatically purge all client portfolios associated with it. Do you wish to proceed?')) {
       try {
-        mockDb.deleteVendor(id, user);
-        toast.success('Vendor and their client portfolio deleted');
-        loadVendors();
+        const response = await apiClient.delete(`/vendors/${id}`);
+        if (response.data?.status === 'success') {
+          toast.success('Vendor and their client portfolio deleted');
+          loadVendors();
+        }
       } catch (err) {
-        toast.error(err.message);
+        toast.error(err.response?.data?.message || 'Failed to delete vendor');
       }
     }
   };
 
-  const handleToggleStatus = (id) => {
+  const handleToggleStatus = async (id) => {
     try {
-      mockDb.toggleVendorStatus(id, user);
-      toast.success('Vendor status updated');
-      loadVendors();
+      const response = await apiClient.patch(`/vendors/${id}/status`);
+      if (response.data?.status === 'success') {
+        toast.success('Vendor status updated');
+        loadVendors();
+      }
     } catch (err) {
-      toast.error(err.message);
+      toast.error(err.response?.data?.message || 'Failed to update status');
     }
   };
-
-  // Filter & Paginate
-  const filteredVendors = vendors.filter(vendor => {
-    const matchesSearch = vendor.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          vendor.email.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === 'all' || vendor.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
-
-  const totalPages = Math.ceil(filteredVendors.length / itemsPerPage) || 1;
-  const paginatedVendors = filteredVendors.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
 
   useEffect(() => {
     setCurrentPage(1);
@@ -184,14 +208,19 @@ const VendorsPage = () => {
             </div>
           </div>
 
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold shrink-0">
-            Showing {paginatedVendors.length} of {filteredVendors.length} Vendors
+          <div className="text-xs text-slate-505 dark:text-slate-400 font-semibold shrink-0">
+            Showing {vendors.length} of {totalCount} Vendors
           </div>
         </div>
 
         {/* Table */}
         <div className="overflow-x-auto">
-          {paginatedVendors.length > 0 ? (
+          {loading ? (
+            <div className="py-16 text-center text-slate-400">
+              <div className="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-3"></div>
+              <p className="text-xs">Fetching records from server...</p>
+            </div>
+          ) : vendors.length > 0 ? (
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50/50 dark:bg-slate-900/40 text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-slate-100 dark:border-slate-850">
@@ -203,8 +232,8 @@ const VendorsPage = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-850 text-xs text-slate-700 dark:text-slate-300">
-                {paginatedVendors.map((vendor) => (
-                  <tr key={vendor.id} className="hover:bg-slate-50/40 dark:hover:bg-slate-900/20 transition-colors">
+                {vendors.map((vendor) => (
+                  <tr key={vendor._id} className="hover:bg-slate-50/40 dark:hover:bg-slate-900/20 transition-colors">
                     <td className="py-4 px-6 font-semibold text-slate-800 dark:text-slate-200">
                       {vendor.name}
                     </td>
@@ -213,7 +242,7 @@ const VendorsPage = () => {
                     </td>
                     <td className="py-4 px-6">
                       <button
-                        onClick={() => handleToggleStatus(vendor.id)}
+                        onClick={() => handleToggleStatus(vendor._id)}
                         className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-colors ${
                           vendor.status === 'active'
                             ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/20 dark:border-emerald-900/30 dark:text-emerald-400'
@@ -236,7 +265,7 @@ const VendorsPage = () => {
                         <FiEdit2 size={14} />
                       </button>
                       <button
-                        onClick={() => handleDelete(vendor.id)}
+                        onClick={() => handleDelete(vendor._id)}
                         className="p-2 hover:bg-red-50 dark:hover:bg-red-950/20 text-slate-500 hover:text-red-600 dark:hover:text-red-400 rounded-lg transition-colors inline-block"
                         title="Delete Vendor"
                       >
@@ -299,7 +328,7 @@ const VendorsPage = () => {
           <div className="w-full max-w-md glass-card rounded-3xl border border-slate-200/50 dark:border-slate-800/50 shadow-2xl relative z-10 p-6 md:p-8 animate-fade-in">
             <button
               onClick={() => setIsModalOpen(false)}
-              className="absolute top-4 right-4 p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-500 hover:text-slate-750 dark:hover:text-slate-300 transition-colors"
+              className="absolute top-4 right-4 p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-555 hover:text-slate-750 dark:hover:text-slate-300 transition-colors"
             >
               <FiX size={18} />
             </button>
@@ -337,7 +366,7 @@ const VendorsPage = () => {
                 {errors.email && <p className="text-[10px] text-red-500 font-medium">{errors.email.message}</p>}
               </div>
 
-              {/* Password Field (Only for new accounts or optionally editing) */}
+              {/* Password Field */}
               {!editingVendor && (
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">

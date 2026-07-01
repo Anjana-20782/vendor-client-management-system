@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useNavigate } from 'react-router-dom';
-import { mockDb } from '../../api/mockData';
+import apiClient from '../../api/apiClient';
 import { useAuth } from '../../context/AuthContext';
 import { 
   FiUsers, FiPlus, FiSearch, FiEdit2, FiTrash2, 
@@ -27,20 +27,42 @@ const ClientsPage = () => {
   const [clients, setClients] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   const itemsPerPage = 5;
   const isVendor = user?.role === 'vendor';
 
-  // Load clients based on user scope
-  const loadClients = () => {
-    setClients(mockDb.getClients(user));
+  // Load clients from live Express API
+  const loadClients = async () => {
+    setLoading(true);
+    try {
+      const response = await apiClient.get('/clients', {
+        params: {
+          page: currentPage,
+          limit: itemsPerPage,
+          search: searchQuery
+        }
+      });
+      if (response.data?.status === 'success') {
+        setClients(response.data.data);
+        setTotalPages(response.data.pages);
+        setTotalCount(response.data.total);
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error(err.response?.data?.message || 'Failed to fetch client records');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     loadClients();
-  }, [user]);
+  }, [currentPage, searchQuery, user]);
 
   // Form Setup
   const {
@@ -61,7 +83,7 @@ const ClientsPage = () => {
   };
 
   const openEditModal = (client, e) => {
-    e.stopPropagation(); // Avoid triggering row navigation
+    e.stopPropagation(); 
     setEditingClient(client);
     setValue('clientName', client.clientName);
     setValue('email', client.email);
@@ -72,31 +94,37 @@ const ClientsPage = () => {
     setIsModalOpen(true);
   };
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     try {
       if (editingClient) {
-        mockDb.updateClient(editingClient.id, data, user);
-        toast.success('Client profile updated');
+        const response = await apiClient.put(`/clients/${editingClient.id || editingClient._id}`, data);
+        if (response.data?.status === 'success') {
+          toast.success('Client profile updated');
+        }
       } else {
-        mockDb.createClient(data, user);
-        toast.success('New client company registered');
+        const response = await apiClient.post('/clients', data);
+        if (response.data?.status === 'success') {
+          toast.success('New client company registered');
+        }
       }
       loadClients();
       setIsModalOpen(false);
     } catch (err) {
-      toast.error(err.message);
+      toast.error(err.response?.data?.message || 'Action failed');
     }
   };
 
-  const handleDelete = (id, e) => {
-    e.stopPropagation(); // Avoid triggering row navigation
+  const handleDelete = async (id, e) => {
+    e.stopPropagation(); 
     if (window.confirm('Are you sure you want to delete this client?')) {
       try {
-        mockDb.deleteClient(id, user);
-        toast.success('Client profile deleted');
-        loadClients();
+        const response = await apiClient.delete(`/clients/${id}`);
+        if (response.data?.status === 'success') {
+          toast.success('Client profile deleted');
+          loadClients();
+        }
       } catch (err) {
-        toast.error(err.message);
+        toast.error(err.response?.data?.message || 'Failed to delete client');
       }
     }
   };
@@ -104,18 +132,6 @@ const ClientsPage = () => {
   const handleRowClick = (id) => {
     navigate(`/clients/${id}`);
   };
-
-  // Filter & Paginate
-  const filteredClients = clients.filter(client => 
-    client.clientName.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    client.email.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  const totalPages = Math.ceil(filteredClients.length / itemsPerPage) || 1;
-  const paginatedClients = filteredClients.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
 
   useEffect(() => {
     setCurrentPage(1);
@@ -164,14 +180,19 @@ const ClientsPage = () => {
               placeholder="Search clients by company name..."
             />
           </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
-            Showing {paginatedClients.length} of {filteredClients.length} Clients
+          <div className="text-xs text-slate-505 dark:text-slate-400 font-semibold">
+            Showing {clients.length} of {totalCount} Clients
           </div>
         </div>
 
         {/* Table */}
         <div className="overflow-x-auto">
-          {paginatedClients.length > 0 ? (
+          {loading ? (
+            <div className="py-16 text-center text-slate-400">
+              <div className="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-3"></div>
+              <p className="text-xs">Fetching records from server...</p>
+            </div>
+          ) : clients.length > 0 ? (
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50/50 dark:bg-slate-900/40 text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-slate-100 dark:border-slate-850">
@@ -183,10 +204,10 @@ const ClientsPage = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-850 text-xs text-slate-700 dark:text-slate-300">
-                {paginatedClients.map((client) => (
+                {clients.map((client) => (
                   <tr 
-                    key={client.id} 
-                    onClick={() => handleRowClick(client.id)}
+                    key={client._id} 
+                    onClick={() => handleRowClick(client._id)}
                     className="hover:bg-slate-50/40 dark:hover:bg-slate-900/20 transition-colors cursor-pointer"
                   >
                     <td className="py-4 px-6 font-semibold text-slate-800 dark:text-slate-200">
@@ -210,7 +231,7 @@ const ClientsPage = () => {
                     </td>
                     <td className="py-4 px-6 text-right space-x-2">
                       <button
-                        onClick={(e) => { e.stopPropagation(); handleRowClick(client.id); }}
+                        onClick={(e) => { e.stopPropagation(); handleRowClick(client._id); }}
                         className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-lg transition-colors inline-block"
                         title="View Client Profile"
                       >
@@ -227,7 +248,7 @@ const ClientsPage = () => {
                             <FiEdit2 size={14} />
                           </button>
                           <button
-                            onClick={(e) => handleDelete(client.id, e)}
+                            onClick={(e) => handleDelete(client._id, e)}
                             className="p-2 hover:bg-red-50 dark:hover:bg-red-950/20 text-slate-500 hover:text-red-600 dark:hover:text-red-400 rounded-lg transition-colors inline-block"
                             title="Delete Client"
                           >
@@ -295,7 +316,7 @@ const ClientsPage = () => {
           <div className="w-full max-w-lg glass-card rounded-3xl border border-slate-200/50 dark:border-slate-800/50 shadow-2xl relative z-10 p-6 md:p-8 animate-fade-in">
             <button
               onClick={() => setIsModalOpen(false)}
-              className="absolute top-4 right-4 p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-500 hover:text-slate-750 dark:hover:text-slate-300 transition-colors"
+              className="absolute top-4 right-4 p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-555 hover:text-slate-755 dark:hover:text-slate-300 transition-colors"
             >
               <FiX size={18} />
             </button>

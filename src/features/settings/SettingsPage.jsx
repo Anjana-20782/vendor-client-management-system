@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import apiClient from '../../api/apiClient';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { 
-  FiUser, FiSliders, FiEye, FiLock, FiCheck, 
+  FiUser, FiSliders, FiEye, FiLock, 
   FiSun, FiMoon, FiBell 
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
@@ -66,24 +67,22 @@ const SettingsPage = () => {
       await updateProfile(data);
       toast.success('Profile details updated successfully');
     } catch (err) {
-      toast.error('Failed to update profile: ' + err.message);
+      toast.error(err.message || 'Failed to update profile details');
     }
   };
 
   const onPasswordUpdate = async (data) => {
-    // In our mock setup, the active password is 'password'
-    if (data.currentPassword !== 'password') {
-      toast.error('Incorrect current password. Hint: Use "password".');
-      return;
-    }
-
     try {
-      // Simulate API call
-      await new Promise(r => setTimeout(r, 800));
-      toast.success('Password changed successfully! Keep it secure.');
-      resetPassword();
+      const response = await apiClient.put('/users/password', {
+        currentPassword: data.currentPassword,
+        newPassword: data.newPassword
+      });
+      if (response.data?.status === 'success') {
+        toast.success('Password changed successfully!');
+        resetPassword();
+      }
     } catch (err) {
-      toast.error('Password change failed.');
+      toast.error(err.response?.data?.message || 'Password update failed');
     }
   };
 
@@ -109,10 +108,8 @@ const SettingsPage = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
-        {/* Left Side: Avatar & Quick Info */}
+        {/* Left Side */}
         <div className="lg:col-span-1 space-y-6">
-          
-          {/* Profile Card */}
           <div className="glass-card p-6 rounded-3xl border border-slate-200/40 dark:border-slate-800/40 text-center">
             <img
               src={user?.avatar}
@@ -130,7 +127,6 @@ const SettingsPage = () => {
             </span>
           </div>
 
-          {/* Theme Preference Box */}
           <div className="glass-card p-5 rounded-3xl border border-slate-200/40 dark:border-slate-800/40 space-y-4">
             <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide flex items-center gap-1.5 border-b border-slate-100 dark:border-slate-850 pb-2">
               <FiSliders className="text-indigo-500" />
@@ -138,7 +134,6 @@ const SettingsPage = () => {
             </h4>
             
             <div className="grid grid-cols-2 gap-3">
-              {/* Light Mode Box */}
               <button
                 onClick={() => isDark && toggleTheme()}
                 className={`p-4 rounded-2xl border flex flex-col items-center justify-center gap-2 transition-all ${
@@ -151,7 +146,6 @@ const SettingsPage = () => {
                 <span className="text-xs font-bold">Light Mode</span>
               </button>
 
-              {/* Dark Mode Box */}
               <button
                 onClick={() => !isDark && toggleTheme()}
                 className={`p-4 rounded-2xl border flex flex-col items-center justify-center gap-2 transition-all ${
@@ -167,10 +161,8 @@ const SettingsPage = () => {
           </div>
         </div>
 
-        {/* Right Side: Configuration Forms */}
+        {/* Right Side */}
         <div className="lg:col-span-2 space-y-6">
-          
-          {/* Profile Form */}
           <div className="glass-card p-6 md:p-8 rounded-3xl border border-slate-200/40 dark:border-slate-800/40 space-y-4">
             <h3 className="font-display font-bold text-base text-slate-800 dark:text-slate-100 flex items-center gap-2">
               <FiUser className="text-indigo-500" />
@@ -213,7 +205,6 @@ const SettingsPage = () => {
             </form>
           </div>
 
-          {/* Security & Password Form */}
           <div className="glass-card p-6 md:p-8 rounded-3xl border border-slate-200/40 dark:border-slate-800/40 space-y-4">
             <h3 className="font-display font-bold text-base text-slate-800 dark:text-slate-100 flex items-center gap-2">
               <FiLock className="text-indigo-500" />
@@ -222,7 +213,6 @@ const SettingsPage = () => {
 
             <form onSubmit={handlePasswordSubmit(onPasswordUpdate)} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {/* Current Password */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
                     Current Password
@@ -236,7 +226,6 @@ const SettingsPage = () => {
                   {passwordErrors.currentPassword && <p className="text-[10px] text-red-500 font-medium">{passwordErrors.currentPassword.message}</p>}
                 </div>
 
-                {/* New Password */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
                     New Password
@@ -250,7 +239,6 @@ const SettingsPage = () => {
                   {passwordErrors.newPassword && <p className="text-[10px] text-red-500 font-medium">{passwordErrors.newPassword.message}</p>}
                 </div>
 
-                {/* Confirm Password */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
                     Confirm New Password
@@ -276,7 +264,6 @@ const SettingsPage = () => {
             </form>
           </div>
 
-          {/* Notifications Preferences */}
           <div className="glass-card p-6 md:p-8 rounded-3xl border border-slate-200/40 dark:border-slate-800/40 space-y-4">
             <h3 className="font-display font-bold text-base text-slate-800 dark:text-slate-100 flex items-center gap-2">
               <FiBell className="text-indigo-500" />
@@ -284,7 +271,6 @@ const SettingsPage = () => {
             </h3>
 
             <div className="divide-y divide-slate-100 dark:divide-slate-850 text-xs">
-              {/* Toggle 1 */}
               <div className="flex items-center justify-between py-3">
                 <div>
                   <h4 className="font-semibold text-slate-800 dark:text-slate-200">Email Notifications</h4>
@@ -298,7 +284,6 @@ const SettingsPage = () => {
                 </button>
               </div>
 
-              {/* Toggle 2 */}
               <div className="flex items-center justify-between py-3">
                 <div>
                   <h4 className="font-semibold text-slate-800 dark:text-slate-200">Audit Alerts</h4>
@@ -312,7 +297,6 @@ const SettingsPage = () => {
                 </button>
               </div>
 
-              {/* Toggle 3 */}
               <div className="flex items-center justify-between py-3">
                 <div>
                   <h4 className="font-semibold text-slate-800 dark:text-slate-200">Weekly Summary Reports</h4>
@@ -327,7 +311,6 @@ const SettingsPage = () => {
               </div>
             </div>
           </div>
-
         </div>
 
       </div>

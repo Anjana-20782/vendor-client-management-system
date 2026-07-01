@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { mockDb } from '../../api/mockData';
+import apiClient from '../../api/apiClient';
 import { useAuth } from '../../context/AuthContext';
 import { 
   FiShield, FiPlus, FiSearch, FiEdit2, FiTrash2, 
-  FiX, FiCheck, FiAlertTriangle, FiChevronLeft, FiChevronRight 
+  FiX, FiChevronLeft, FiChevronRight 
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 
@@ -24,19 +24,41 @@ const AdminsPage = () => {
   const [admins, setAdmins] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAdmin, setEditingAdmin] = useState(null);
+  const [loading, setLoading] = useState(true);
   
   const itemsPerPage = 5;
 
-  // Load admins on mount
-  const loadAdmins = () => {
-    setAdmins(mockDb.getAdmins());
+  // Load admins from live Express API
+  const loadAdmins = async () => {
+    setLoading(true);
+    try {
+      const response = await apiClient.get('/admins', {
+        params: {
+          page: currentPage,
+          limit: itemsPerPage,
+          search: searchQuery
+        }
+      });
+      if (response.data?.status === 'success') {
+        setAdmins(response.data.data);
+        setTotalPages(response.data.pages);
+        setTotalCount(response.data.total);
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error(err.response?.data?.message || 'Failed to fetch admin accounts');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     loadAdmins();
-  }, []);
+  }, [currentPage, searchQuery]);
 
   // Form setup
   const {
@@ -60,65 +82,68 @@ const AdminsPage = () => {
     setEditingAdmin(admin);
     setValue('name', admin.name);
     setValue('email', admin.email);
-    setValue('password', ''); // Clear password field for editing
+    setValue('password', ''); 
     setIsModalOpen(true);
   };
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     try {
       if (editingAdmin) {
         // Update
-        mockDb.updateAdmin(editingAdmin.id, { name: data.name, email: data.email }, user);
-        toast.success('Administrator updated successfully');
+        const response = await apiClient.put(`/admins/${editingAdmin.id || editingAdmin._id}`, {
+          name: data.name,
+          email: data.email
+        });
+        if (response.data?.status === 'success') {
+          toast.success('Administrator updated successfully');
+        }
       } else {
         // Create
         if (!data.password) {
           toast.error('Password is required for new administrators');
           return;
         }
-        mockDb.createAdmin({ name: data.name, email: data.email, status: 'active' }, user);
-        toast.success('New administrator created');
+        const response = await apiClient.post('/admins', {
+          name: data.name,
+          email: data.email,
+          password: data.password
+        });
+        if (response.data?.status === 'success') {
+          toast.success('New administrator registered');
+        }
       }
       loadAdmins();
       setIsModalOpen(false);
     } catch (err) {
-      toast.error(err.message);
+      toast.error(err.response?.data?.message || 'Action failed');
     }
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this administrator? All audit records will be kept.')) {
       try {
-        mockDb.deleteAdmin(id, user);
-        toast.success('Administrator deleted');
-        loadAdmins();
+        const response = await apiClient.delete(`/admins/${id}`);
+        if (response.data?.status === 'success') {
+          toast.success('Administrator account deleted');
+          loadAdmins();
+        }
       } catch (err) {
-        toast.error(err.message);
+        toast.error(err.response?.data?.message || 'Failed to delete account');
       }
     }
   };
 
-  const handleToggleStatus = (id) => {
+  const handleToggleStatus = async (id) => {
     try {
-      mockDb.toggleAdminStatus(id, user);
-      toast.success('Status updated');
-      loadAdmins();
+      const response = await apiClient.patch(`/admins/${id}/status`);
+      if (response.data?.status === 'success') {
+        toast.success('Administrator status updated');
+        loadAdmins();
+      }
     } catch (err) {
-      toast.error(err.message);
+      toast.error(err.response?.data?.message || 'Failed to update status');
     }
   };
-
-  // Filter & Paginate
-  const filteredAdmins = admins.filter(admin => 
-    admin.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    admin.email.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  const totalPages = Math.ceil(filteredAdmins.length / itemsPerPage) || 1;
-  const paginatedAdmins = filteredAdmins.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
 
   // Reset page on search
   useEffect(() => {
@@ -163,14 +188,19 @@ const AdminsPage = () => {
               placeholder="Search by name or email..."
             />
           </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
-            Showing {paginatedAdmins.length} of {filteredAdmins.length} Administrators
+          <div className="text-xs text-slate-505 dark:text-slate-400 font-semibold">
+            Showing {admins.length} of {totalCount} Administrators
           </div>
         </div>
 
         {/* Table */}
         <div className="overflow-x-auto">
-          {paginatedAdmins.length > 0 ? (
+          {loading ? (
+            <div className="py-16 text-center text-slate-400">
+              <div className="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-3"></div>
+              <p className="text-xs">Fetching records from server...</p>
+            </div>
+          ) : admins.length > 0 ? (
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50/50 dark:bg-slate-900/40 text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-slate-100 dark:border-slate-850">
@@ -182,8 +212,8 @@ const AdminsPage = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-850 text-xs text-slate-700 dark:text-slate-300">
-                {paginatedAdmins.map((admin) => (
-                  <tr key={admin.id} className="hover:bg-slate-50/40 dark:hover:bg-slate-900/20 transition-colors">
+                {admins.map((admin) => (
+                  <tr key={admin._id} className="hover:bg-slate-50/40 dark:hover:bg-slate-900/20 transition-colors">
                     <td className="py-4 px-6 font-semibold text-slate-800 dark:text-slate-200">
                       {admin.name}
                     </td>
@@ -192,7 +222,7 @@ const AdminsPage = () => {
                     </td>
                     <td className="py-4 px-6">
                       <button
-                        onClick={() => handleToggleStatus(admin.id)}
+                        onClick={() => handleToggleStatus(admin._id)}
                         className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-colors ${
                           admin.status === 'active'
                             ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/20 dark:border-emerald-900/30 dark:text-emerald-400'
@@ -215,7 +245,7 @@ const AdminsPage = () => {
                         <FiEdit2 size={14} />
                       </button>
                       <button
-                        onClick={() => handleDelete(admin.id)}
+                        onClick={() => handleDelete(admin._id)}
                         className="p-2 hover:bg-red-50 dark:hover:bg-red-950/20 text-slate-500 hover:text-red-600 dark:hover:text-red-400 rounded-lg transition-colors inline-block"
                         title="Delete Admin"
                       >
@@ -270,13 +300,11 @@ const AdminsPage = () => {
       {/* Modal Overlay */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
           <div 
             className="absolute inset-0 bg-slate-950/40 dark:bg-slate-950/60 backdrop-blur-sm"
             onClick={() => setIsModalOpen(false)}
           ></div>
           
-          {/* Modal Card */}
           <div className="w-full max-w-md glass-card rounded-3xl border border-slate-200/50 dark:border-slate-800/50 shadow-2xl relative z-10 p-6 md:p-8 animate-fade-in">
             <button
               onClick={() => setIsModalOpen(false)}
@@ -318,7 +346,7 @@ const AdminsPage = () => {
                 {errors.email && <p className="text-[10px] text-red-500 font-medium">{errors.email.message}</p>}
               </div>
 
-              {/* Password Field (Only for new accounts or optionally editing) */}
+              {/* Password Field */}
               {!editingAdmin && (
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">

@@ -1,58 +1,26 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import apiClient, { setAccessToken, setAccessToken as cacheToken } from '../api/apiClient';
 
 const AuthContext = createContext();
-
-// Mock Users Database corresponding to the role-permission matrix and schemas
-const MOCK_USERS = {
-  'superadmin@vcms.com': {
-    id: 'usr_sa_1',
-    name: 'Sarah Connor',
-    email: 'superadmin@vcms.com',
-    role: 'superadmin',
-    createdBy: null,
-    status: 'active',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
-  },
-  'admin@vcms.com': {
-    id: 'usr_ad_1',
-    name: 'Marcus Wright',
-    email: 'admin@vcms.com',
-    role: 'admin',
-    createdBy: 'usr_sa_1', // Created by Super Admin
-    status: 'active',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
-  },
-  'vendor@vcms.com': {
-    id: 'usr_vn_1',
-    name: 'Acme Solutions',
-    email: 'vendor@vcms.com',
-    role: 'vendor',
-    createdBy: 'usr_ad_1', // Created by Admin
-    status: 'active',
-    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150',
-  },
-};
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Check for logged-in user on mount
+  // Hydrate user session on mount
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const storedToken = localStorage.getItem('vcms_token');
-        const storedUser = localStorage.getItem('vcms_user');
-        
-        if (storedToken && storedUser) {
-          // Simulate validating token with backend
-          await new Promise((resolve) => setTimeout(resolve, 500));
-          setUser(JSON.parse(storedUser));
+        // Attempt to fetch current user profile
+        // If access token is expired, the apiClient response interceptor will auto-refresh it
+        const response = await apiClient.get('/auth/me');
+        if (response.data?.status === 'success') {
+          setUser(response.data.user);
         }
       } catch (error) {
-        console.error('Auth initialization failed', error);
-        localStorage.removeItem('vcms_token');
-        localStorage.removeItem('vcms_user');
+        // Session invalid, clear any residual local variables
+        setAccessToken(null);
+        setUser(null);
       } finally {
         setLoading(false);
       }
@@ -63,43 +31,56 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     setLoading(true);
-    // Simulate API network delay
-    await new Promise((resolve) => setTimeout(resolve, 800));
-
-    const normalizedEmail = email.toLowerCase().trim();
-    const mockUser = MOCK_USERS[normalizedEmail];
-
-    if (mockUser && password === 'password') {
-      const mockToken = `mock_jwt_token_${mockUser.role}_${Date.now()}`;
-      localStorage.setItem('vcms_token', mockToken);
-      localStorage.setItem('vcms_user', JSON.stringify(mockUser));
-      setUser(mockUser);
+    try {
+      const response = await apiClient.post('/auth/login', { email, password });
+      
+      if (response.data?.status === 'success') {
+        const { token, user: userData } = response.data;
+        
+        // Cache access token in memory
+        cacheToken(token);
+        
+        // Update user state
+        setUser(userData);
+        setLoading(false);
+        return userData;
+      }
+    } catch (error) {
       setLoading(false);
-      return mockUser;
-    } else {
-      setLoading(false);
-      throw new Error('Invalid email or password. Hint: Use password "password".');
+      const message = error.response?.data?.message || 'Authentication failed. Please verify your credentials.';
+      throw new Error(message);
     }
   };
 
   const logout = async () => {
     setLoading(true);
-    // Simulate API network delay
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    localStorage.removeItem('vcms_token');
-    localStorage.removeItem('vcms_user');
-    setUser(null);
-    setLoading(false);
+    try {
+      await apiClient.post('/auth/logout');
+    } catch (error) {
+      console.error('Logout API failure', error);
+    } finally {
+      // Always purge in-memory variables and state even if API call fails
+      cacheToken(null);
+      setUser(null);
+      setLoading(false);
+    }
   };
 
   const updateProfile = async (updatedData) => {
-    // Simulates profile updating
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    setUser((prev) => {
-      const newUser = { ...prev, ...updatedData };
-      localStorage.setItem('vcms_user', JSON.stringify(newUser));
-      return newUser;
-    });
+    try {
+      const response = await apiClient.put('/users/profile', updatedData);
+      if (response.data?.status === 'success') {
+        const updatedUser = response.data.data;
+        setUser((prev) => ({
+          ...prev,
+          name: updatedUser.name,
+          email: updatedUser.email
+        }));
+      }
+    } catch (error) {
+      const message = error.response?.data?.message || 'Failed to update profile details.';
+      throw new Error(message);
+    }
   };
 
   return (

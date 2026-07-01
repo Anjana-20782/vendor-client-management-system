@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { mockDb } from '../../api/mockData';
+import apiClient from '../../api/apiClient';
 import { useAuth } from '../../context/AuthContext';
-import { FiBarChart2, FiDownload, FiCalendar, FiActivity, FiShield, FiUsers } from 'react-icons/fi';
+import { FiDownload, FiActivity } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 
 const ReportsPage = () => {
@@ -9,11 +9,38 @@ const ReportsPage = () => {
   const [logs, setLogs] = useState([]);
   const [clients, setClients] = useState([]);
   const [vendors, setVendors] = useState([]);
+  const [loading, setLoading] = useState(true);
   
   useEffect(() => {
-    setLogs(mockDb.getAuditLogs(user));
-    setClients(mockDb.getClients(user));
-    setVendors(mockDb.getVendors(user));
+    const fetchReportData = async () => {
+      setLoading(true);
+      try {
+        const [logsResponse, clientsResponse, vendorsResponse] = await Promise.all([
+          apiClient.get('/dashboard/activity-logs'),
+          apiClient.get('/clients?limit=100'), // Retrieve clients for analysis
+          apiClient.get('/vendors?limit=100')   // Retrieve vendors for distribution
+        ]);
+
+        if (logsResponse.data?.status === 'success') {
+          setLogs(logsResponse.data.data);
+        }
+        if (clientsResponse.data?.status === 'success') {
+          setClients(clientsResponse.data.data);
+        }
+        if (vendorsResponse.data?.status === 'success') {
+          setVendors(vendorsResponse.data.data);
+        }
+      } catch (err) {
+        console.error('Failed to load reports', err);
+        toast.error('Unable to fetch live analytics data');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (user) {
+      fetchReportData();
+    }
   }, [user]);
 
   // Calculate Metrics
@@ -21,7 +48,6 @@ const ReportsPage = () => {
   const inactiveClientsCount = clients.filter(c => c.status === 'inactive').length;
   const totalClients = clients.length;
   
-  // Calculate Active vs Inactive ratio for SVG Pie Chart
   const activePercentage = totalClients > 0 ? (activeClientsCount / totalClients) * 100 : 100;
   const strokeDashoffset = 100 - activePercentage;
 
@@ -33,7 +59,7 @@ const ReportsPage = () => {
     });
     
     clients.forEach(c => {
-      const vendorObj = vendors.find(v => v.id === c.vendorId);
+      const vendorObj = vendors.find(v => v._id === c.vendorId);
       if (vendorObj) {
         counts[vendorObj.name] = (counts[vendorObj.name] || 0) + 1;
       }
@@ -53,12 +79,9 @@ const ReportsPage = () => {
     }
 
     try {
-      // Create headers
       const headers = ['Client ID', 'Client Name', 'Email', 'Phone', 'Address', 'Status', 'Registered Date'];
-      
-      // Map rows
       const rows = clients.map(c => [
-        c.id,
+        c._id,
         `"${c.clientName.replace(/"/g, '""')}"`,
         c.email,
         c.phone,
@@ -67,10 +90,8 @@ const ReportsPage = () => {
         c.createdAt
       ]);
 
-      // Combine
       const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
       
-      // Trigger browser download
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -81,11 +102,20 @@ const ReportsPage = () => {
       link.click();
       document.body.removeChild(link);
       
-      toast.success('Report exported successfully! Check your downloads.');
+      toast.success('Report exported successfully!');
     } catch (err) {
       toast.error('Failed to export CSV: ' + err.message);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-[50svh] flex flex-col items-center justify-center">
+        <div className="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
+        <p className="mt-3 text-xs font-semibold text-slate-455 dark:text-slate-500">Compiling report analytics...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -117,7 +147,7 @@ const ReportsPage = () => {
             <h3 className="font-display font-bold text-base text-slate-800 dark:text-slate-100 m-0">
               Clients registered per Vendor
             </h3>
-            <p className="text-xs text-slate-555 dark:text-slate-450 mt-0.5">
+            <p className="text-xs text-slate-450 mt-0.5">
               Comparative distribution of client allocations.
             </p>
           </div>
@@ -148,7 +178,7 @@ const ReportsPage = () => {
             </div>
           )}
 
-          <div className="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1">
+          <div className="text-[10px] text-slate-400 dark:text-slate-555 flex items-center gap-1">
             <span className="w-2 h-2 rounded bg-indigo-500 inline-block"></span>
             <span>Reflected from live database records</span>
           </div>
@@ -160,17 +190,15 @@ const ReportsPage = () => {
             <h3 className="font-display font-bold text-base text-slate-800 dark:text-slate-100 m-0">
               Client Operating Status Ratio
             </h3>
-            <p className="text-xs text-slate-555 dark:text-slate-450 mt-0.5">
+            <p className="text-xs text-slate-450 mt-0.5">
               Active vs Inactive accounts.
             </p>
           </div>
 
           {totalClients > 0 ? (
             <div className="flex flex-col sm:flex-row items-center justify-around my-6 gap-4">
-              {/* Pie Chart SVG */}
               <div className="relative w-32 h-32">
                 <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                  {/* Background Circle */}
                   <circle 
                     className="text-slate-100 dark:text-slate-800" 
                     strokeWidth="3" 
@@ -180,7 +208,6 @@ const ReportsPage = () => {
                     cx="18" 
                     cy="18" 
                   />
-                  {/* Active Slice */}
                   <circle 
                     className="text-indigo-500 transition-all duration-1000" 
                     strokeWidth="3" 
@@ -204,7 +231,6 @@ const ReportsPage = () => {
                 </div>
               </div>
 
-              {/* Legends */}
               <div className="space-y-2 text-xs">
                 <div className="flex items-center space-x-2">
                   <span className="w-3 h-3 rounded-full bg-indigo-500 inline-block"></span>
@@ -229,7 +255,7 @@ const ReportsPage = () => {
             </div>
           )}
 
-          <div className="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1">
+          <div className="text-[10px] text-slate-400 dark:text-slate-555 flex items-center gap-1">
             <span className="w-2 h-2 rounded bg-indigo-500 inline-block"></span>
             <span>Real-time aggregation of active status</span>
           </div>
@@ -250,7 +276,7 @@ const ReportsPage = () => {
           {logs.length > 0 ? (
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50/50 dark:bg-slate-900/40 text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-slate-100 dark:border-slate-850">
+                <tr className="bg-slate-50/50 dark:bg-slate-900/40 text-slate-400 dark:text-slate-555 text-[10px] font-bold uppercase tracking-wider border-b border-slate-100 dark:border-slate-850">
                   <th className="py-3 px-6">Actor</th>
                   <th className="py-3 px-6">Action Type</th>
                   <th className="py-3 px-6">Target Record</th>
@@ -259,10 +285,10 @@ const ReportsPage = () => {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-850 text-xs text-slate-700 dark:text-slate-300">
                 {logs.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-50/40 dark:hover:bg-slate-900/20 transition-colors">
+                  <tr key={log._id} className="hover:bg-slate-50/40 dark:hover:bg-slate-900/20 transition-colors">
                     <td className="py-3 px-6">
                       <div className="flex items-center space-x-2">
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">{log.performedBy}</span>
+                        <span className="font-semibold text-slate-800 dark:text-slate-200">{log.performedByName}</span>
                         <span className="text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-1.5 py-0.2 rounded-full capitalize">
                           {log.role}
                         </span>

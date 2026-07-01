@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { mockDb } from '../../api/mockData';
+import apiClient from '../../api/apiClient';
 import { useAuth } from '../../context/AuthContext';
 import { 
   FiArrowLeft, FiUser, FiMail, FiPhone, FiMapPin, 
@@ -16,27 +16,25 @@ const ClientDetailsPage = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Simulate API fetch delay
     const fetchClient = async () => {
       setLoading(true);
-      await new Promise(r => setTimeout(r, 400));
-      const clientData = mockDb.getClientById(id);
-      
-      // Scoping security check: Ensure the client belongs to the user's scope
-      if (clientData) {
-        const scopedClients = mockDb.getClients(user);
-        const isAuthorized = scopedClients.some(c => c.id === clientData.id);
-        if (isAuthorized) {
-          setClient(clientData);
-        } else {
-          toast.error('Unauthorized access to this client profile.');
-          navigate('/403', { replace: true });
+      try {
+        const response = await apiClient.get(`/clients/${id}`);
+        if (response.data?.status === 'success') {
+          setClient(response.data.data);
         }
+      } catch (error) {
+        console.error('Failed to load client details', error);
+        toast.error(error.response?.data?.message || 'Unauthorized access or client not found.');
+        navigate('/clients', { replace: true });
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
-    fetchClient();
+    if (user && id) {
+      fetchClient();
+    }
   }, [id, user, navigate]);
 
   if (loading) {
@@ -97,8 +95,8 @@ const ClientDetailsPage = () => {
             <h3 className="font-display font-bold text-lg text-slate-800 dark:text-slate-100">
               {client.clientName}
             </h3>
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
-              ID: <span className="font-mono">{client.id}</span>
+            <p className="text-[11px] text-slate-455 dark:text-slate-500 font-medium">
+              ID: <span className="font-mono">{client.id || client._id}</span>
             </p>
             <span className={`inline-block px-3 py-1 text-[10px] font-bold rounded-full mt-4 uppercase tracking-wider border ${
               client.status === 'active'
